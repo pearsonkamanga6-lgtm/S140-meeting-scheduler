@@ -119,12 +119,12 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
     <button class="primary" id="autoScheduleBtn">Auto assign</button>
     <button id="previewBtn">Preview PDF</button>
     <button class="pdfbtn" id="pdfBtn">Download PDF</button>
-    <button id="saveBtn">Save</button>
+    <button id="saveBtn">Save</button><label>Import assignment update <input id="weekAssignmentFile" type="file" accept=".json,application/json" style="max-width:220px"></label>
    </div>
-   <details class="disclosure"><summary>More actions</summary><div class="toolbar">
+   <div id="assignmentImportReview" class="card hidden" role="status"><strong id="assignmentImportHeading"></strong><pre id="assignmentImportMessage" style="white-space:pre-wrap;overflow-wrap:anywhere;font:inherit"></pre><div class="toolbar"><button id="applyAssignmentImport" class="primary hidden">Apply assignment draft</button><button id="cancelAssignmentImport">Close</button></div></div><details class="disclosure"><summary>More actions</summary><div class="toolbar">
     <button id="newWeekGoBtn">New week</button><button id="duplicateWeekBtn">Duplicate</button><button id="loadTemplateBtn">Template</button><button id="rotationBtn">Suggestions</button><button id="printBtn">Print</button><button id="finalizeBtn">Finalize week</button><button id="refreshJwBtn">Refresh JW.org</button>
     <label class="filelabel">Import PDF<input id="currentPdfInput" type="file" accept="application/pdf" style="display:none"></label>
-    <label class="filelabel">Import assignment update<input id="weekAssignmentFile" type="file" accept=".json,application/json" style="display:none"></label><button id="archiveWeekBtn" class="warningbtn">Archive</button><button class="danger" id="clearBtn">Clear assignments</button>
+    <button id="archiveWeekBtn" class="warningbtn">Archive</button><button class="danger" id="clearBtn">Clear assignments</button>
    </div></details>
   </div>
   <div class="card">
@@ -2079,7 +2079,10 @@ function executeAutoSchedule(){
 }
 // Assignment updates remain on the device, not on the server.
 function assignmentNameKey(v){return String(v||"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).sort().join(" ")}
+let pendingAssignmentUpdate=null;
+function showAssignmentImport(heading,message,ready=false){$("assignmentImportReview").classList.remove("hidden");$("assignmentImportHeading").textContent=heading;$("assignmentImportMessage").textContent=message;$("applyAssignmentImport").classList.toggle("hidden",!ready);}
 async function importAssignmentUpdate(file){
+ pendingAssignmentUpdate=null;showAssignmentImport("Reading assignment update","Checking the official programme and local publisher roster…");
  try{
   const d=JSON.parse(await file.text());
   if(d.schema!=="s140-week-assignment-update-v1"||!/^\d{4}-\d{2}-\d{2}$/.test(d.startDate)||!Array.isArray(d.assignments))throw Error("Invalid assignment update file.");
@@ -2099,10 +2102,11 @@ async function importAssignmentUpdate(file){
   if(w.ministry.length!==3||w.living.length!==1||w.ministry[1].type!=="demonstration")throw Error("Local programme does not match this update. Review the workbook first.");
   setSpecialWeek(w,d.specialWeek===true);
   const allowed=new Set(["fields.chairman","fields.openingPrayer","fields.p1person","fields.p2person","fields.p3main","fields.closingPrayer","ministry.0.main.student","ministry.0.main.assistant","ministry.2.main.student","ministry.2.main.assistant","living.0.person"]);
-  const report=[],assigned=[];
+  const report=[],assigned=[],newPublishers=[];
   for(const a of d.assignments){
    if(!allowed.has(a.path)||!Array.isArray(a.names)||!a.names.length)throw Error("Unknown assignment path.");
    const path=a.path.split("."),keys=new Set(a.names.map(assignmentNameKey)),matches=state.publishers.filter(p=>keys.has(assignmentNameKey(p.name)));
+   if(matches.length===0&&a.addIfMissing===true&&a.path==="fields.chairman"){const p={id:uid("p"),name:String(a.names[0]).trim(),gender:"brother",active:true,eligible:{chairman:true},availability:[],familyIds:[]};newPublishers.push(p);slotSet(w,path,p.id);assigned.push(p.name+" — chairman (new local publisher based on the supplied assignment)");continue;}
    if(matches.length!==1){report.push("Unmatched or ambiguous: "+a.names[0]+" ("+a.path+")");continue;}
    const p=matches[0];slotSet(w,path,p.id);assigned.push(p.name+" — "+a.path);
   }
@@ -2119,12 +2123,9 @@ async function importAssignmentUpdate(file){
    const a=pubName(slotValue(w,student.path)),b=pubName(slotValue(w,assistant.path));
    if(a&&b)assigned.push("Part 5: "+a+" / "+b);else report.push("Part 5: no complete eligible available pair under rotation rules. Review manually.");
   }
-  for(const i of conflictIssues(w).filter(x=>x.level==="error"))report.push(i.text);
-  if(!confirm("Apply as a local draft for "+w.label+"?\n\n"+assigned.join("\n")+(report.length?"\n\nREVIEW REQUIRED:\n"+report.join("\n"):"")+"\n\nNo other week will be changed."))return;
-  if(!saveCheckpoint())return;
-  if(base)state.weeks[state.weeks.indexOf(base)]=w;else state.weeks.push(w);state.currentWeekId=w.id;saveState();renderEverything();switchTab("scheduleTab");
-  if(report.length)alert("Draft saved. Review unresolved names and warnings before finalizing.\n"+report.join("\n"));
- }catch(e){alert("Assignment update not applied: "+e.message)}
+  const oldPubs=state.publishers;try{state.publishers=oldPubs.concat(newPublishers);for(const i of conflictIssues(w).filter(x=>x.level==="error"))report.push(i.text);}finally{state.publishers=oldPubs;}
+  pendingAssignmentUpdate={w,baseId:base?.id,fingerprint,newPublishers,report};showAssignmentImport("Review draft — "+w.label,assigned.join("\n")+(report.length?"\n\nREVIEW REQUIRED:\n"+report.join("\n"):"")+"\n\nNo other week will be changed.",true);
+ }catch(e){showAssignmentImport("Assignment update not applied",e.message);}
 }
 function renderEverything(){renderEligibility();renderTemplateSelectors();renderSchedule();renderWeeks();renderPublishers();renderTemplates();renderHome()}
 const weekSelector=$("weekSelector"),weekStatus=$("weekStatus"),archiveWeekBtn=$("archiveWeekBtn"),weekLabel=$("weekLabel"),weekStart=$("weekStart"),weekEnd=$("weekEnd"),congregation=$("congregation"),bibleReading=$("bibleReading"),auxEnabled=$("auxEnabled"),auxCounselorWrap=$("auxCounselorWrap"),ministryParts=$("ministryParts"),livingParts=$("livingParts"),cbsNumber=$("cbsNumber"),conflictBox=$("conflictBox"),weekSearch=$("weekSearch"),weekFilter=$("weekFilter"),weekSort=$("weekSort"),weeksList=$("weeksList"),newWeekStart=$("newWeekStart"),newWeekEnd=$("newWeekEnd"),newWeekLabel=$("newWeekLabel"),newWeekTemplate=$("newWeekTemplate"),publisherList=$("publisherList"),pubSearch=$("pubSearch"),pubFilter=$("pubFilter"),eligibilityGrid=$("eligibilityGrid"),pubNameInput=$("pubName"),pubGender=$("pubGender"),pubActive=$("pubActive"),addPublisherBtn=$("addPublisherBtn"),cancelEditBtn=$("cancelEditBtn"),profileTitle=$("profileTitle"),profileBody=$("profileBody"),profileModal=$("profileModal"),templateName=$("templateName"),templateDesc=$("templateDesc"),templateList=$("templateList"),templateModalBody=$("templateModalBody"),templateModal=$("templateModal"),previewFrame=$("previewFrame"),previewWrap=$("previewWrap"),installBtn=$("installBtn");
@@ -2157,6 +2158,8 @@ $("autoScheduleBtn").onclick=openAutoSchedule;$("autoScheduleClose").onclick=()=
 $("rotationBtn").onclick=openRotation;$("rotationCloseBtn").onclick=()=>$("rotationModal").classList.add("hidden");$("rotationRefreshBtn").onclick=recalculateRotation;$("rotationAllowRecent").onchange=recalculateRotation;$("rotationConfirmedTypes").onchange=()=>$("rotationApplyBtn").disabled=!rotationPlan?.suggestions.length||!$("rotationConfirmedTypes").checked;$("rotationPublisher").onchange=refreshRotationOptions;$("rotationApplyBtn").onclick=applyRotation;
 saveBtn.onclick=()=>{collectFormToWeek();alert("Saved on this device.")};pdfBtn.onclick=()=>{collectFormToWeek();downloadPdfForWeek(currentWeek())};previewBtn.onclick=previewPdf;previewDownloadBtn.onclick=downloadPreviewPdf;closePreviewBtn.onclick=closePreview;printBtn.onclick=printCurrent;finalizeBtn.onclick=finalizeWeek;clearBtn.onclick=clearCurrentAssignments;
 $("weekAssignmentFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importAssignmentUpdate(f)};
+$("cancelAssignmentImport").onclick=()=>{pendingAssignmentUpdate=null;$("assignmentImportReview").classList.add("hidden")};
+$("applyAssignmentImport").onclick=()=>{const p=pendingAssignmentUpdate;if(!p)return;if(JSON.stringify(state)!==p.fingerprint){pendingAssignmentUpdate=null;return showAssignmentImport("Assignment update not applied","Local data changed. Import again.");}if(!saveCheckpoint())return;state.publishers.push(...p.newPublishers);if(p.baseId)state.weeks[state.weeks.findIndex(w=>w.id===p.baseId)]=p.w;else state.weeks.push(p.w);state.currentWeekId=p.w.id;saveState();pendingAssignmentUpdate=null;renderEverything();switchTab("scheduleTab");showAssignmentImport("Draft saved — "+p.w.label,p.report.length?"Review before finalizing:\n"+p.report.join("\n"):"All imported assignments saved locally.");};
 createWeekBtn.onclick=createWeek;fetchJwBtn.onclick=()=>importJw("new");refreshJwBtn.onclick=()=>importJw("current");weekPdfInput.onchange=e=>{const f=e.target.files[0];if(f)importPdf(f,"new");e.target.value=""};currentPdfInput.onchange=e=>{const f=e.target.files[0];if(f)importPdf(f,"current");e.target.value=""};
 closeImportBtn.onclick=()=>importModal.classList.add("hidden");cancelImportBtn.onclick=()=>importModal.classList.add("hidden");confirmImportBtn.onclick=createWeekFromPendingImport;applyImportCurrentBtn.onclick=applyPendingToCurrent;
 weekSearch.oninput=renderWeeks;weekFilter.onchange=renderWeeks;weekSort.onchange=renderWeeks;newWeekStart.onchange=()=>{newWeekEnd.value=plusDays(newWeekStart.value,6);newWeekLabel.value=weekLabelFromDates(newWeekStart.value,newWeekEnd.value)};
