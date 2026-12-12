@@ -104,7 +104,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
    <button id="homePublishers" class="quick-card"><span class="quick-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3M17 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5"/></svg></span><span><strong>Publishers</strong><small id="homePublisherCount">0 active</small></span><span class="arrow">›</span></button>
    <button id="homeAI" class="quick-card"><span class="quick-icon ai-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8L12 2Z"/></svg></span><span><strong>AI assistant</strong><small>Publisher abilities</small></span><span class="arrow">›</span></button>
   </div>
-  <div class="home-heading"><h2>Upcoming weeks</h2><button id="homeViewAll" class="text-button">View all →</button></div>
+  <div class="home-heading"><h2>Special Week — Mlungu Wapadela</h2></div><div class="card" id="specialWeeksCard"><div class="muted">Circuit overseer’s visit — saved on this device.</div><div id="homeSpecialWeeks" class="upcoming-list"></div><div class="toolbar"><button id="homeSpecialImport" class="primary">Import Special Week assignments</button><button id="homeSpecialSetup">Set up a Special Week</button></div><div class="smalltext muted">Schedules are device-local. Import the assignment update file from the device on which you want to see the schedule.</div></div><div class="home-heading"><h2>Upcoming weeks</h2><button id="homeViewAll" class="text-button">View all →</button></div>
   <div id="homeUpcoming" class="card upcoming-list"></div>
  </section>
  <section id="scheduleTab" class="tab hidden">
@@ -494,15 +494,16 @@ function renderHome(){
  $("homePublisherCount").textContent=state.publishers.filter(p=>p.active).length+" active";
  $("homeUpcoming").innerHTML=up.length?up.map(x=>`<button class="upcoming-row" data-week="${esc(x.id)}"><span class="calendar-dot" aria-hidden="true">▦</span><span><strong>${esc(x.label||x.startDate)}</strong><small>${esc(x.bibleReading||"Meeting programme")}</small></span><span class="arrow">›</span></button>`).join(""):'<div class="home-empty">No upcoming schedules yet.</div>';
  $("homeUpcoming").querySelectorAll("[data-week]").forEach(b=>b.onclick=()=>{collectFormToWeek();state.currentWeekId=b.dataset.week;saveState();renderSchedule();switchTab("scheduleTab")});
+ const specials=weeks.filter(x=>x.specialWeek).sort((a,b)=>a.startDate.localeCompare(b.startDate));$("homeSpecialWeeks").innerHTML=specials.length?specials.map(x=>`<button class="upcoming-row" data-special-id="${esc(x.id)}"><span class="calendar-dot">▦</span><span><strong>${esc(x.label||x.startDate)}</strong><small>Special Week • ${esc(x.bibleReading||"")}</small></span><span class="arrow">›</span></button>`).join(""):'<div class="home-empty">No Special Week saved on this device yet.</div>';$("homeSpecialWeeks").querySelectorAll("[data-special-id]").forEach(b=>b.onclick=()=>{collectFormToWeek();state.currentWeekId=b.dataset.specialId;saveState();renderSchedule();switchTab("scheduleTab")});
 }
 function switchTab(id){document.querySelectorAll(".tab").forEach(t=>t.classList.add("hidden"));$(id).classList.remove("hidden");document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="homeTab")renderHome();if(id==="weeksTab")renderWeeks();if(id==="publisherTab")renderPublishers();if(id==="templatesTab")renderTemplates();$("moreNav").open=false;window.scrollTo(0,0)}
 
 function renderWeekSelector(){
  const active=state.weeks.filter(w=>!w.archived).sort((a,b)=>(a.startDate||"").localeCompare(b.startDate||""));
  const cur=currentWeek();
- weekSelector.innerHTML=active.map(w=>`<option value="${w.id}" ${w.id===cur.id?"selected":""}>${esc(w.label||w.startDate||"Untitled week")}</option>`).join("");
+ weekSelector.innerHTML=active.map(w=>`<option value="${w.id}" ${w.id===cur.id?"selected":""}>${esc(w.label||w.startDate||"Untitled week")}${w.specialWeek?" — SPECIAL WEEK":""}</option>`).join("");
  if(cur.archived)weekSelector.innerHTML+=`<option value="${cur.id}" selected>${esc(cur.label)} (Archived)</option>`;
- weekStatus.innerHTML=cur.archived?'<span class="pill archived">Archived</span>':'<span class="pill available">Active</span>';
+ weekStatus.innerHTML=cur.archived?'<span class="pill archived">Archived</span>':cur.specialWeek?'<span class="pill available">SPECIAL WEEK — Mlungu Wapadela</span>':'<span class="pill available">Active</span>';
  archiveWeekBtn.textContent=cur.archived?"Unarchive":"Archive";
 }
 function setSpecialWeek(w,on){
@@ -2118,7 +2119,7 @@ async function importAssignmentUpdate(file){
    if(savedStudent&&!savedAssistant){const p=slotCandidates(w,assistant,false)[0];if(p)slotSet(w,assistant.path,p.id);}
    else if(savedAssistant&&!savedStudent){const p=slotCandidates(w,student,false)[0];if(p)slotSet(w,student.path,p.id);}
    else if(!savedStudent&&!savedAssistant){
-    for(const p of slotCandidates(w,student,false)){slotSet(w,student.path,p.id);const q=slotCandidates(w,assistant,false)[0];if(q){slotSet(w,assistant.path,q.id);break;}slotSet(w,student.path,"");}
+    const preferred=Array.isArray(d.preferredPart5)?d.preferredPart5:[];const candidates=slotCandidates(w,student,false);const preferredStudent=candidates.find(p=>assignmentNameKey(p.name)===assignmentNameKey(preferred[0]));if(preferredStudent){slotSet(w,student.path,preferredStudent.id);const preferredAssistant=slotCandidates(w,assistant,false).find(p=>assignmentNameKey(p.name)===assignmentNameKey(preferred[1]));if(preferredAssistant)slotSet(w,assistant.path,preferredAssistant.id);else slotSet(w,student.path,"");}if(!slotValue(w,student.path))for(const p of candidates){slotSet(w,student.path,p.id);const q=slotCandidates(w,assistant,false)[0];if(q){slotSet(w,assistant.path,q.id);break;}slotSet(w,student.path,"");}
    }
    const a=pubName(slotValue(w,student.path)),b=pubName(slotValue(w,assistant.path));
    if(a&&b)assigned.push("Part 5: "+a+" / "+b);else report.push("Part 5: no complete eligible available pair under rotation rules. Review manually.");
@@ -2132,7 +2133,7 @@ const weekSelector=$("weekSelector"),weekStatus=$("weekStatus"),archiveWeekBtn=$
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 $("brandHome").onclick=()=>switchTab("homeTab");
 $("homeGenerate").onclick=openOnlineSchedule;$("weeksQuickGenerate").onclick=openOnlineSchedule;
-$("homeSchedule").onclick=()=>switchTab("scheduleTab");$("homeWeeks").onclick=()=>switchTab("weeksTab");$("homeViewAll").onclick=()=>switchTab("weeksTab");$("homePublishers").onclick=()=>switchTab("publisherTab");$("homeAI").onclick=openProfileChat;
+$("homeSpecialImport").onclick=()=>{switchTab("scheduleTab");$("weekAssignmentFile").focus();$("weekAssignmentFile").scrollIntoView({block:"center"});$("weekAssignmentFile").click()};$("homeSpecialSetup").onclick=()=>{switchTab("scheduleTab");$("specialWeek").scrollIntoView({block:"center"});$("specialWeek").focus()};$("homeSchedule").onclick=()=>switchTab("scheduleTab");$("homeWeeks").onclick=()=>switchTab("weeksTab");$("homeViewAll").onclick=()=>switchTab("weeksTab");$("homePublishers").onclick=()=>switchTab("publisherTab");$("homeAI").onclick=openProfileChat;
 weekSelector.onchange=()=>{collectFormToWeek();state.currentWeekId=weekSelector.value;saveState();renderSchedule()};
 newWeekGoBtn.onclick=()=>{switchTab("weeksTab");$("createWeekDetails").open=true;newWeekStart.focus()};duplicateWeekBtn.onclick=()=>duplicateWeek();loadTemplateBtn.onclick=openTemplateModal;archiveWeekBtn.onclick=()=>{const w=currentWeek();w.archived=!w.archived;saveState();renderSchedule();renderWeeks()};
 weekStart.onchange=()=>{if(weekStart.value&&!weekEnd.value)weekEnd.value=plusDays(weekStart.value,6);if(weekStart.value&&weekEnd.value&&!weekLabel.value.trim())weekLabel.value=weekLabelFromDates(weekStart.value,weekEnd.value);collectFormToWeek();renderWeekSelector()};
