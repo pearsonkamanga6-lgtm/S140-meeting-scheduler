@@ -124,7 +124,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
    <details class="disclosure"><summary>More actions</summary><div class="toolbar">
     <button id="newWeekGoBtn">New week</button><button id="duplicateWeekBtn">Duplicate</button><button id="loadTemplateBtn">Template</button><button id="rotationBtn">Suggestions</button><button id="printBtn">Print</button><button id="finalizeBtn">Finalize week</button><button id="refreshJwBtn">Refresh JW.org</button>
     <label class="filelabel">Import PDF<input id="currentPdfInput" type="file" accept="application/pdf" style="display:none"></label>
-    <button id="archiveWeekBtn" class="warningbtn">Archive</button><button class="danger" id="clearBtn">Clear assignments</button>
+    <label class="filelabel">Import assignment update<input id="weekAssignmentFile" type="file" accept=".json,application/json" style="display:none"></label><button id="archiveWeekBtn" class="warningbtn">Archive</button><button class="danger" id="clearBtn">Clear assignments</button>
    </div></details>
   </div>
   <div class="card">
@@ -140,7 +140,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
     <div class="field" id="auxCounselorWrap"><label>Mlangizi wa Kalasi Yowonjezera</label><select class="assignment-select" data-role="counselor" id="auxCounselor"></select></div>
    </div>
    <div class="grid4">
-    <div class="field"><label>Kalasi Yowonjezera</label><div class="switchrow"><input id="auxEnabled" type="checkbox"><span>Use auxiliary classroom</span></div></div>
+    <div class="field"><label>Mlungu Wapadela / Special week</label><div class="switchrow"><input id="specialWeek" type="checkbox"><span>Woyang’anila Dela Akamacezela Mpingo</span></div></div><div class="field"><label>Kalasi Yowonjezera</label><div class="switchrow"><input id="auxEnabled" type="checkbox"><span>Use auxiliary classroom</span></div></div>
     <div class="field"><label>Nyimbo Yoyamba</label><input id="openingSong"></div>
     <div class="field"><label>Pemphero Loyamba</label><select class="assignment-select" data-role="prayer" id="openingPrayer"></select></div>
     <div class="field"><label>Mau Oyamba</label><input id="openingComments" value="1 min."><div class="smalltext muted">Cheyamani’s name appears automatically.</div></div>
@@ -178,7 +178,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
    <div class="section-actions"><h2 class="section-title" style="flex:1;margin:0">◆ UMOYO WATHU WACIKHRISTU</h2><button class="small" id="addLivingBtn">+ Add Living Part</button></div>
    <div class="part"><div class="grid2"><div><label>Nyimbo</label><input id="livingSong"></div><div><label>Optional note</label><input id="livingNote"></div></div></div>
    <div id="livingParts"></div>
-   <div class="part">
+   <div class="part" id="cbsBlock">
     <div class="parthead"><h3><span id="cbsNumber"></span>. Phunzilo la Baibo la Mpingo</h3><span class="badge">30 min.</span></div>
     <div class="field"><label>Reference / Buku ndi mutu</label><input id="cbsReference" placeholder="e.g. wcg mutu 8"></div>
     <div class="grid2">
@@ -186,9 +186,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
      <div class="field"><label>Wowerenga / Reader</label><select class="assignment-select" data-role="cbsReader" id="cbsReader"></select></div>
     </div>
    </div>
-   <div class="part">
-    <div class="grid3">
-     <div><label>Mau Othela</label><input id="concludingComments" value="3 min."><div class="smalltext muted">Cheyamani’s name appears automatically.</div></div>
+   <div class="part hidden" id="coBlock"><div id="coComments"></div><div class="parthead"><h3>Nkhani ya Utumiki ya Woyang’anila Dela</h3><span class="badge">30 min.</span></div><div class="grid2"><div><label>Mutu wa nkhani / Talk title (optional)</label><input id="coTitle"></div><div><label>Woyang’anila Dela / Name (optional)</label><input id="coName"></div></div><div class="smalltext muted">The circuit overseer selects the closing song and may invite another brother to pray.</div></div><div class="part">
+    <div class="grid3" id="closingGrid">
+     <div id="concludingField"><label>Mau Othela</label><input id="concludingComments" value="3 min."><div class="smalltext muted">Cheyamani’s name appears automatically.</div></div>
      <div><label>Nyimbo Yothela</label><input id="closingSong"></div>
      <div><label>Pemphero Lothela</label><select class="assignment-select" data-role="prayer" id="closingPrayer"></select></div>
     </div>
@@ -369,7 +369,7 @@ function blankMinistry(){return[
 function blankLiving(){return[{id:uid("l"),title:"[Title]",time:"15 min.",person:""},{id:uid("l"),title:"[Title]",time:"15 min.",person:""}]}
 function blankWeek(start="",end="",label=""){
  const s=start||isoDate(new Date()),e=end||plusDays(s,6);
- return{id:uid("w"),startDate:s,endDate:e,label:label||weekLabelFromDates(s,e),archived:false,congregation:"",bibleReading:"",auxEnabled:true,
+ return{id:uid("w"),startDate:s,endDate:e,label:label||weekLabelFromDates(s,e),archived:false,congregation:"",bibleReading:"",auxEnabled:true,specialWeek:false,
  fields:{chairman:"",auxCounselor:"",openingSong:"",openingPrayer:"",openingComments:"1 min.",p1title:"[Title]",p1person:"",p2person:"",p3scripture:"",p3main:"",p3aux:"",livingSong:"",livingNote:"",cbsReference:"",cbsConductor:"",cbsReader:"",concludingComments:"3 min.",closingSong:"",closingPrayer:""},
  ministry:blankMinistry(),living:blankLiving(),source:null}
 }
@@ -378,7 +378,7 @@ function stripMinistryAssignments(p){return{id:uid("tm"),title:p.title,time:p.ti
 function migrate(raw){
  if(raw?.version>=3&&Array.isArray(raw.weeks)){
    raw.publishers=(raw.publishers||[]).map(p=>({...p,availability:p.availability||[]}));
-   raw.weeks=raw.weeks.map(w=>({...w,source:w.source||null,fields:{...(w.fields||{}),cbsReference:w.fields?.cbsReference||""}}));
+   raw.weeks=raw.weeks.map(w=>({...w,source:w.source||null,specialWeek:!!w.specialWeek,auxEnabled:w.specialWeek?false:w.auxEnabled,fields:{...(w.fields||{}),cbsReference:w.fields?.cbsReference||""}}));
    raw.templates=(raw.templates?.length?raw.templates:[standardTemplate()]).map(t=>({...t,fields:{...(t.fields||{}),cbsReference:t.fields?.cbsReference||""}}));
    raw.version=4;
    return raw
@@ -505,15 +505,21 @@ function renderWeekSelector(){
  weekStatus.innerHTML=cur.archived?'<span class="pill archived">Archived</span>':'<span class="pill available">Active</span>';
  archiveWeekBtn.textContent=cur.archived?"Unarchive":"Archive";
 }
+function setSpecialWeek(w,on){
+ if(!!w.specialWeek===on)return;
+ if(on){w.normalWeekSettings={auxEnabled:w.auxEnabled,closingSong:w.fields.closingSong,closingPrayer:w.fields.closingPrayer};w.auxEnabled=false;w.fields.closingSong=w.coClosingSong||"";w.fields.closingPrayer=w.coClosingPrayer||"";}
+ else{w.coClosingSong=w.fields.closingSong;w.coClosingPrayer=w.fields.closingPrayer;const old=w.normalWeekSettings||{};w.auxEnabled=old.auxEnabled??false;w.fields.closingSong=old.closingSong||"";w.fields.closingPrayer=old.closingPrayer||"";delete w.normalWeekSettings;}
+ w.specialWeek=on;
+}
 function restoreWeekToForm(){
  const w=currentWeek(),f=w.fields;
- weekLabel.value=w.label||"";weekStart.value=w.startDate||"";weekEnd.value=w.endDate||"";congregation.value=w.congregation||"";bibleReading.value=w.bibleReading||"";auxEnabled.checked=w.auxEnabled!==false;
+ weekLabel.value=w.label||"";weekStart.value=w.startDate||"";weekEnd.value=w.endDate||"";congregation.value=w.congregation||"";bibleReading.value=w.bibleReading||"";auxEnabled.checked=!w.specialWeek&&w.auxEnabled!==false;$("specialWeek").checked=!!w.specialWeek;auxEnabled.disabled=!!w.specialWeek;$("coTitle").value=w.coTitle||"";$("coName").value=w.coName||"";$("cbsBlock").classList.toggle("hidden",!!w.specialWeek);$("coBlock").classList.toggle("hidden",!w.specialWeek);if(w.specialWeek)$("coComments").appendChild($("concludingField"));else $("closingGrid").prepend($("concludingField"));
  const ids=["chairman","auxCounselor","openingSong","openingPrayer","openingComments","p1title","p1person","p2person","p3scripture","p3main","p3aux","livingSong","livingNote","cbsReference","cbsConductor","cbsReader","concludingComments","closingSong","closingPrayer"];
  ids.forEach(id=>{if($(id))$(id).value=f[id]??""})
 }
 function collectFormToWeek(){
  const w=currentWeek(),f=w.fields;
- w.label=weekLabel.value.trim()||weekLabelFromDates(weekStart.value,weekEnd.value);w.startDate=weekStart.value;w.endDate=weekEnd.value;w.congregation=congregation.value.trim();w.bibleReading=bibleReading.value.trim();w.auxEnabled=auxEnabled.checked;
+ w.label=weekLabel.value.trim()||weekLabelFromDates(weekStart.value,weekEnd.value);w.startDate=weekStart.value;w.endDate=weekEnd.value;w.congregation=congregation.value.trim();w.bibleReading=bibleReading.value.trim();w.auxEnabled=!w.specialWeek&&auxEnabled.checked;w.coTitle=$("coTitle").value.trim();w.coName=$("coName").value.trim();
  ["chairman","auxCounselor","openingSong","openingPrayer","openingComments","p1title","p1person","p2person","p3scripture","p3main","p3aux","livingSong","livingNote","cbsReference","cbsConductor","cbsReader","concludingComments","closingSong","closingPrayer"].forEach(id=>{f[id]=$(id)?.value??f[id]});
  collectMinistry();collectLiving();saveState()
 }
@@ -522,7 +528,7 @@ function refreshAssignmentSelects(){
  document.querySelectorAll(".assignment-select").forEach(s=>{const cur=w.fields[s.id]||"";s.innerHTML=eligiblePublishers(s.dataset.role,"all",cur);s.value=cur});
 }
 function toggleAux(){
- const on=auxEnabled.checked;document.querySelectorAll(".aux-only").forEach(x=>x.classList.toggle("hidden",!on));auxCounselorWrap.classList.toggle("hidden",!on);currentWeek().auxEnabled=on
+ const on=!currentWeek().specialWeek&&auxEnabled.checked;document.querySelectorAll(".aux-only").forEach(x=>x.classList.toggle("hidden",!on));auxCounselorWrap.classList.toggle("hidden",!on);currentWeek().auxEnabled=on
 }
 function renderSchedule(){
  $("autoScheduleSummary")?.classList.add("hidden");
@@ -577,7 +583,7 @@ function assignmentRecords(w){
  add(f.chairman,0,"Cheyamani","chairman");if(w.auxEnabled)add(f.auxCounselor,-1,"Mlangizi wa Kalasi Yowonjezera","counselor","aux");add(f.openingPrayer,0,"Pemphero Loyamba","prayer");add(f.p1person,1,f.p1title||"Part 1","treasuresTalk");add(f.p2person,2,"Kufufuza Cuma Cauzimu","spiritualGems");add(f.p3main,3,"Kuwerenga Baibo","bibleReading","main");if(w.auxEnabled)add(f.p3aux,3,"Kuwerenga Baibo","bibleReading","aux");
  w.ministry.forEach((p,i)=>{const n=4+i;["main",...(w.auxEnabled&&p.type!=="discussion"?["aux"]:[])].forEach(h=>{add(p[h].student,n,p.title,p.type==="discussion"?"ministryDiscussion":p.type==="talk"?"ministryTalk":"ministryStudent",h);if(!["talk","discussion"].includes(p.type))add(p[h].assistant,n,p.title,"ministryAssistant",h)})});
  w.living.forEach((p,i)=>add(p.person,firstLivingNumber(w)+i,p.title,"livingTalk"));
- add(f.cbsConductor,cbsNo(w),"Phunzilo la Baibo la Mpingo","cbsConductor");add(f.cbsReader,cbsNo(w),"Phunzilo la Baibo la Mpingo","cbsReader");add(f.closingPrayer,99,"Pemphero Lothela","prayer");
+ if(!w.specialWeek){add(f.cbsConductor,cbsNo(w),"Phunzilo la Baibo la Mpingo","cbsConductor");add(f.cbsReader,cbsNo(w),"Phunzilo la Baibo la Mpingo","cbsReader");}add(f.closingPrayer,99,"Pemphero Lothela","prayer");
  return a
 }
 
@@ -687,7 +693,7 @@ function createWeek(){
 }
 function duplicateWeek(id=state.currentWeekId){
  const src=state.weeks.find(w=>w.id===id);if(!src)return;const s=plusDays(src.startDate,7),e=plusDays(src.endDate,7),w=JSON.parse(JSON.stringify(src));w.id=uid("w");w.startDate=s;w.endDate=e;w.label=weekLabelFromDates(s,e)||src.label+" copy";w.archived=false;
- delete w.abilityDifficulty;clearWeekAssignments(w);state.weeks.push(w);state.currentWeekId=w.id;saveState();renderSchedule();switchTab("scheduleTab")
+ delete w.abilityDifficulty;if(w.specialWeek)setSpecialWeek(w,false);delete w.coTitle;delete w.coName;delete w.coClosingSong;delete w.coClosingPrayer;clearWeekAssignments(w);state.weeks.push(w);state.currentWeekId=w.id;saveState();renderSchedule();switchTab("scheduleTab")
 }
 function deleteWeek(id){
  if(state.weeks.length<=1)return alert("Keep at least one week.");const w=state.weeks.find(x=>x.id===id);if(!confirm(`Delete ${w.label}? This does not delete publisher history already finalized.`))return;
@@ -1169,6 +1175,7 @@ function applyImportedData(w,data,preserve=false){
  if(preserve&&data.startDate&&data.startDate!==w.startDate)throw new Error("The imported programme is for a different week.");
  w.startDate=data.startDate||w.startDate;w.endDate=data.endDate||w.endDate;w.label=data.weekLabel||weekLabelFromDates(w.startDate,w.endDate);w.bibleReading=data.bibleReading||w.bibleReading;
  for(const k of ["openingSong","openingComments","p1title","p3scripture","livingSong","cbsReference","concludingComments","closingSong"]){
+  if(w.specialWeek&&k==="closingSong"){if(data[k]){w.normalWeekSettings??={};w.normalWeekSettings.closingSong=data[k]}continue;}
   if(data[k]&&data[k]!=="[Title]")f[k]=data[k];
   else if(!preserve)f[k]=({openingComments:"1 min.",p1title:"[Title]",concludingComments:"3 min."})[k]||"";
  }
@@ -1364,7 +1371,7 @@ function buildPdfPage(w,draftStatus=""){
  }
  function fit(txt,max,size,bold=false,min=7.5){let s=size;while(s>min&&width(txt,s,bold)>max)s-=.25;return s}
  function wrap(txt,max,size,bold=false,maxLines=2){txt=clean(txt);if(!txt)return[];const words=txt.split(" ");let lines=[],cur="";for(const word of words){const n=cur?cur+" "+word:word;if(width(n,size,bold)<=max||!cur)cur=n;else{lines.push(cur);cur=word;if(lines.length===maxLines-1)break}}if(cur)lines.push(cur);return lines.slice(0,maxLines)}
- const rows=4+w.ministry.length+w.living.length;
+ const rows=4+w.ministry.length+w.living.length+(w.specialWeek?1:0);
  const rowH=Math.max(23.5,Math.min(31,(H-268)/rows));const bodyFont=rowH>=29?10.8:rowH>=26?10.1:9.2;const smallFont=bodyFont-1.4;const f=w.fields;
  if(draftStatus)text(draftStatus,M,16,8.5,true,colors.red);
  text("MSONKHANO WA MKATI MWA MLUNGU",M,34,17,true,colors.text);
@@ -1430,7 +1437,7 @@ function buildPdfPage(w,draftStatus=""){
  function row(num,title,dur,opts={}){
    const split=opts.split!==false,{timeW,titleW,rem,assignStart}=colLayout(split);line(M,y,R,y);
    text(dur,M+4,y+rowH*.62,smallFont,false,colors.muted);
-   text(num+".",M+timeW+3,y+rowH*.62,bodyFont,true,opts.color||colors.text);
+   text(num===""?"":num+".",M+timeW+3,y+rowH*.62,bodyFont,true,opts.color||colors.text);
    cellText(title,M+timeW+24,y,titleW-24,rowH,bodyFont,true,opts.color||colors.text,"left",2);
    line(assignStart,y,assignStart,y+rowH);
    if(split){
@@ -1519,10 +1526,10 @@ function buildPdfPage(w,draftStatus=""){
  w.ministry.forEach((p,i)=>ministryRow(4+i,p.title,p.time,p,w.auxEnabled));
  y+=5;section("UMOYO WATHU WACIKHRISTU",colors.red);text(`Nyimbo ${f.livingSong||"-"}`,M,y+12,10.5,true,colors.blue);y+=17;tableHeader(false);
  w.living.forEach((p,i)=>row(firstLivingNumber(w)+i,p.title,p.time,{split:false,main:pubName(p.person),color:colors.red}));
- row(cbsNo(w),`Phunzilo la Baibo la Mpingo${f.cbsReference?" - "+f.cbsReference:""}`,"30 min.",{split:false,main:`Wotsogoza: ${pubName(f.cbsConductor)||"-"} / Wowerenga: ${pubName(f.cbsReader)||"-"}`,color:colors.red});
+ if(w.specialWeek){row("","Mau Othela",f.concludingComments||"3 min.",{split:false,main:pubName(f.chairman),color:colors.red});row("","Nkhani ya Utumiki"+(w.coTitle?" - "+w.coTitle:""),"30 min.",{split:false,main:w.coName||"Woyang’anila Dela",color:colors.red});}else row(cbsNo(w),`Phunzilo la Baibo la Mpingo${f.cbsReference?" - "+f.cbsReference:""}`,"30 min.",{split:false,main:`Wotsogoza: ${pubName(f.cbsConductor)||"-"} / Wowerenga: ${pubName(f.cbsReader)||"-"}`,color:colors.red});
  y+=5;line(M,y,R,y,"#829399",.9);
  const footerH=27,footerMid=M+CW*.50;
- cellText(`Mau Othela (${f.concludingComments||"3 min."}) - ${pubName(f.chairman)||"-"}`,M,y,CW*.50-5,footerH,9.6,true,colors.text,"left",2);
+ if(w.specialWeek)cellText("Nyimbo yomaliza: yosankhidwa ndi Woyang’anila Dela",M,y,CW*.50-5,footerH,9.6,true,colors.text,"left",2);else cellText(`Mau Othela (${f.concludingComments||"3 min."}) - ${pubName(f.chairman)||"-"}`,M,y,CW*.50-5,footerH,9.6,true,colors.text,"left",2);
  cellText(`Nyimbo ${f.closingSong||"-"} ndi Pemphero: ${pubName(f.closingPrayer)||"-"}`,footerMid+5,y,CW*.50-5,footerH,9.5,true,colors.blue,"left",2);
  const scale=Math.min(1,(H-2*M)/Math.max(1,y+footerH-M));const stream=scale<1?`q ${scale.toFixed(6)} 0 0 ${scale.toFixed(6)} ${((W-W*scale)/2).toFixed(3)} ${((H-M)*(1-scale)).toFixed(3)} cm\n${cmds.join("\n")}\nQ`:cmds.join("\n");return {W,H,stream}
 }
@@ -1705,7 +1712,8 @@ function rotationSlots(w){
   out.push({...slot,...assessment})
  };
  for(const [key,role,label] of [["chairman","chairman","Cheyamani"],["openingPrayer","prayer","Pemphero Loyamba"],["p1person","treasuresTalk","1. Treasures talk"],["p2person","spiritualGems","2. Spiritual Gems"],["p3main","bibleReading","3. Bible Reading — Main Hall"],["cbsConductor","cbsConductor","CBS Conductor"],["cbsReader","cbsReader","CBS Reader"],["closingPrayer","prayer","Pemphero Lothela"]]){
-  if(key==="p1person"&&(!f.p1title||f.p1title==="[Title]"))continue;
+  if(w.specialWeek&&["cbsConductor","cbsReader","closingPrayer"].includes(key))continue;
+   if(key==="p1person"&&(!f.p1title||f.p1title==="[Title]"))continue;
   add(["fields",key],role,label);
  }
  if(w.auxEnabled){add(["fields","auxCounselor"],"counselor","Auxiliary Counselor");add(["fields","p3aux"],"bibleReading","3. Bible Reading — Auxiliary Classroom")}
@@ -2025,7 +2033,7 @@ function exportOnlineSchedulePdf(weekId=null,preview=false){
 function batchReviewHtml(w){
  if(!w)return "";
  const f=w.fields;
- const lines=["Bible reading: "+w.bibleReading,"Opening song: "+f.openingSong,"1. "+f.p1title,"2. Spiritual Gems","3. Bible Reading: "+f.p3scripture,...w.ministry.map((p,i)=>(4+i)+". "+p.title+" ("+p.time+"; "+p.type+")"),"Living song: "+f.livingSong,...w.living.map((p,i)=>(firstLivingNumber(w)+i)+". "+p.title+" ("+p.time+")"),"Congregation Bible Study: "+f.cbsReference,"Closing song: "+f.closingSong];
+ const lines=["Bible reading: "+w.bibleReading,"Opening song: "+f.openingSong,"1. "+f.p1title,"2. Spiritual Gems","3. Bible Reading: "+f.p3scripture,...w.ministry.map((p,i)=>(4+i)+". "+p.title+" ("+p.time+"; "+p.type+")"),"Living song: "+f.livingSong,...w.living.map((p,i)=>(firstLivingNumber(w)+i)+". "+p.title+" ("+p.time+")"),w.specialWeek?"Nkhani ya Utumiki ya Woyang’anila Dela (30 min.)":"Congregation Bible Study: "+f.cbsReference,"Closing song: "+f.closingSong];
  return (w.source?.url?.startsWith(OFFICIAL_CATALOGUE)?`<a href="${esc(w.source.url)}" target="_blank" rel="noopener noreferrer">Open official programme</a>`:"")+lines.map(x=>"<div>"+esc(x)+"</div>").join("")+"<hr>"+assignmentRecords(w).map(x=>"<div>"+esc(currentAssignmentDescription(x))+" — "+esc(pubName(x.publisherId))+"</div>").join("")
 }
 function saveOnlineSchedule(){
@@ -2069,6 +2077,55 @@ function executeAutoSchedule(){
  panel.innerHTML="<strong>"+(remaining.length?"Automatic schedule needs review": "Automatic scheduling complete")+"</strong><br>"+esc(status)+(plan.timedOut?"<br>Search limit reached; this may not be the most complete schedule.":"")+(remaining.length?"<br><strong>Unfilled / unclassified:</strong><br>"+remaining.map(esc).join("<br>"):"")+(plan.suggestions.length?"<br>Saved as a draft. Use Backup to undo this update if needed.":"<br>No new names were assigned.");
  panel.classList.remove("hidden");
 }
+// Assignment updates remain on the device, not on the server.
+function assignmentNameKey(v){return String(v||"").toLowerCase().trim().replace(/[^a-z0-9]+/g," ").trim().split(/\s+/).sort().join(" ")}
+async function importAssignmentUpdate(file){
+ try{
+  const d=JSON.parse(await file.text());
+  if(d.schema!=="s140-week-assignment-update-v1"||!/^\d{4}-\d{2}-\d{2}$/.test(d.startDate)||!Array.isArray(d.assignments))throw Error("Invalid assignment update file.");
+  const existing=state.weeks.filter(w=>w.startDate===d.startDate);
+  if(existing.length>1)throw Error("Duplicate local weeks: review them first.");
+  const base=existing[0];
+  if(base&&(base.archived||state.history.some(h=>h.weekId===base.id||(!h.weekId&&h.weekStart===base.startDate))))throw Error("Archived or finalized week is protected.");
+  const fingerprint=JSON.stringify(state);
+  let w=base?JSON.parse(JSON.stringify(base)):blankWeek(d.startDate,plusDays(d.startDate,6));
+  if(!base||w.fields.p1title==="[Title]"||!w.ministry.length||!w.living.length||w.ministry.some(p=>p.title==="[Title]")||w.living.some(p=>p.title==="[Title]")){
+   const data=await fetchWeekFromJw(d.startDate);
+   if(data.startDate!==d.startDate||data.ministry?.length!==3||data.living?.length!==1||!data.p1title||!data.p3scripture)throw Error("Official programme not verified. Import it manually first.");
+   applyImportedData(w,data,!!base);
+   if(!base)w.congregation=currentWeek()?.congregation||"";
+  }
+  if(JSON.stringify(state)!==fingerprint)throw Error("Local data changed. Try again.");
+  if(w.ministry.length!==3||w.living.length!==1||w.ministry[1].type!=="demonstration")throw Error("Local programme does not match this update. Review the workbook first.");
+  setSpecialWeek(w,d.specialWeek===true);
+  const allowed=new Set(["fields.chairman","fields.openingPrayer","fields.p1person","fields.p2person","fields.p3main","fields.closingPrayer","ministry.0.main.student","ministry.0.main.assistant","ministry.2.main.student","ministry.2.main.assistant","living.0.person"]);
+  const report=[],assigned=[];
+  for(const a of d.assignments){
+   if(!allowed.has(a.path)||!Array.isArray(a.names)||!a.names.length)throw Error("Unknown assignment path.");
+   const path=a.path.split("."),keys=new Set(a.names.map(assignmentNameKey)),matches=state.publishers.filter(p=>keys.has(assignmentNameKey(p.name)));
+   if(matches.length!==1){report.push("Unmatched or ambiguous: "+a.names[0]+" ("+a.path+")");continue;}
+   const p=matches[0];slotSet(w,path,p.id);assigned.push(p.name+" — "+a.path);
+  }
+  if(d.fillPart5===true){
+   const slots=rotationSlots(w).filter(x=>x.path[0]==="ministry"&&x.path[1]===1&&x.path[2]==="main");
+   const student=slots.find(x=>x.path[3]==="student"),assistant=slots.find(x=>x.path[3]==="assistant");
+   if(!student||!assistant)throw Error("Part 5 is not a verified two-person demonstration.");
+   const savedStudent=slotValue(w,student.path),savedAssistant=slotValue(w,assistant.path);
+   if(savedStudent&&!savedAssistant){const p=slotCandidates(w,assistant,false)[0];if(p)slotSet(w,assistant.path,p.id);}
+   else if(savedAssistant&&!savedStudent){const p=slotCandidates(w,student,false)[0];if(p)slotSet(w,student.path,p.id);}
+   else if(!savedStudent&&!savedAssistant){
+    for(const p of slotCandidates(w,student,false)){slotSet(w,student.path,p.id);const q=slotCandidates(w,assistant,false)[0];if(q){slotSet(w,assistant.path,q.id);break;}slotSet(w,student.path,"");}
+   }
+   const a=pubName(slotValue(w,student.path)),b=pubName(slotValue(w,assistant.path));
+   if(a&&b)assigned.push("Part 5: "+a+" / "+b);else report.push("Part 5: no complete eligible available pair under rotation rules. Review manually.");
+  }
+  for(const i of conflictIssues(w).filter(x=>x.level==="error"))report.push(i.text);
+  if(!confirm("Apply as a local draft for "+w.label+"?\n\n"+assigned.join("\n")+(report.length?"\n\nREVIEW REQUIRED:\n"+report.join("\n"):"")+"\n\nNo other week will be changed."))return;
+  if(!saveCheckpoint())return;
+  if(base)state.weeks[state.weeks.indexOf(base)]=w;else state.weeks.push(w);state.currentWeekId=w.id;saveState();renderEverything();switchTab("scheduleTab");
+  if(report.length)alert("Draft saved. Review unresolved names and warnings before finalizing.\n"+report.join("\n"));
+ }catch(e){alert("Assignment update not applied: "+e.message)}
+}
 function renderEverything(){renderEligibility();renderTemplateSelectors();renderSchedule();renderWeeks();renderPublishers();renderTemplates();renderHome()}
 const weekSelector=$("weekSelector"),weekStatus=$("weekStatus"),archiveWeekBtn=$("archiveWeekBtn"),weekLabel=$("weekLabel"),weekStart=$("weekStart"),weekEnd=$("weekEnd"),congregation=$("congregation"),bibleReading=$("bibleReading"),auxEnabled=$("auxEnabled"),auxCounselorWrap=$("auxCounselorWrap"),ministryParts=$("ministryParts"),livingParts=$("livingParts"),cbsNumber=$("cbsNumber"),conflictBox=$("conflictBox"),weekSearch=$("weekSearch"),weekFilter=$("weekFilter"),weekSort=$("weekSort"),weeksList=$("weeksList"),newWeekStart=$("newWeekStart"),newWeekEnd=$("newWeekEnd"),newWeekLabel=$("newWeekLabel"),newWeekTemplate=$("newWeekTemplate"),publisherList=$("publisherList"),pubSearch=$("pubSearch"),pubFilter=$("pubFilter"),eligibilityGrid=$("eligibilityGrid"),pubNameInput=$("pubName"),pubGender=$("pubGender"),pubActive=$("pubActive"),addPublisherBtn=$("addPublisherBtn"),cancelEditBtn=$("cancelEditBtn"),profileTitle=$("profileTitle"),profileBody=$("profileBody"),profileModal=$("profileModal"),templateName=$("templateName"),templateDesc=$("templateDesc"),templateList=$("templateList"),templateModalBody=$("templateModalBody"),templateModal=$("templateModal"),previewFrame=$("previewFrame"),previewWrap=$("previewWrap"),installBtn=$("installBtn");
 document.querySelectorAll(".tabbtn").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
@@ -2079,7 +2136,7 @@ weekSelector.onchange=()=>{collectFormToWeek();state.currentWeekId=weekSelector.
 newWeekGoBtn.onclick=()=>{switchTab("weeksTab");$("createWeekDetails").open=true;newWeekStart.focus()};duplicateWeekBtn.onclick=()=>duplicateWeek();loadTemplateBtn.onclick=openTemplateModal;archiveWeekBtn.onclick=()=>{const w=currentWeek();w.archived=!w.archived;saveState();renderSchedule();renderWeeks()};
 weekStart.onchange=()=>{if(weekStart.value&&!weekEnd.value)weekEnd.value=plusDays(weekStart.value,6);if(weekStart.value&&weekEnd.value&&!weekLabel.value.trim())weekLabel.value=weekLabelFromDates(weekStart.value,weekEnd.value);collectFormToWeek();renderWeekSelector()};
 weekEnd.onchange=()=>{if(weekStart.value&&weekEnd.value&&!weekLabel.value.trim())weekLabel.value=weekLabelFromDates(weekStart.value,weekEnd.value);collectFormToWeek();renderWeekSelector()};
-document.addEventListener("input",e=>{if(["weekLabel","congregation","bibleReading","openingSong","openingComments","p1title","p3scripture","livingSong","livingNote","cbsReference","concludingComments","closingSong"].includes(e.target.id))collectFormToWeek()});
+document.addEventListener("input",e=>{if(["weekLabel","congregation","bibleReading","openingSong","openingComments","p1title","p3scripture","livingSong","livingNote","cbsReference","concludingComments","closingSong","coTitle","coName"].includes(e.target.id))collectFormToWeek()});
 document.addEventListener("change",e=>{
  if(e.target.matches(".assignment-select")){
    const s=e.target,w=currentWeek(),previous=w.fields[s.id]||"",next=s.value;
@@ -2090,7 +2147,8 @@ document.addEventListener("change",e=>{
    collectFormToWeek();renderConflicts()
  }
 });
-auxEnabled.onchange=()=>{currentWeek().auxEnabled=auxEnabled.checked;saveState();renderSchedule()};
+auxEnabled.onchange=()=>{currentWeek().auxEnabled=!currentWeek().specialWeek&&auxEnabled.checked;saveState();renderSchedule()};
+$("specialWeek").onchange=()=>{const w=currentWeek(),on=$("specialWeek").checked;if(w.archived||state.history.some(h=>h.weekId===w.id)){ $("specialWeek").checked=!!w.specialWeek;return alert("This week is archived or finalized. Change a draft instead.");}collectFormToWeek();if(!saveCheckpoint()){ $("specialWeek").checked=!!w.specialWeek;return;}setSpecialWeek(w,on);saveState();renderSchedule()};
 addMinistryBtn.onclick=()=>{currentWeek().ministry.push({id:uid("m"),title:"[Title]",time:"5 min.",type:"demonstration",main:{student:"",assistant:"",filter:"all"},aux:{student:"",assistant:"",filter:"all"}});saveState();renderSchedule()};
 addLivingBtn.onclick=()=>{currentWeek().living.push({id:uid("l"),title:"[Title]",time:"10 min.",person:""});saveState();renderSchedule()};
 $("profileChatBtn").onclick=openProfileChat;$("profileChatClose").onclick=()=>$("profileChatModal").classList.add("hidden");$("chatPublisher").onchange=loadChatPublisher;$("chatAnalyze").onclick=analyzeChatLocal;$("chatLocalAI").onclick=analyzeChatAI;$("chatVoice").onclick=dictateChat;$("chatSave").onclick=saveChatProfile;$("chatClear").onclick=()=>{$("chatDescription").value="";populateProfileDraft({});chatMessage("Assistant","Notes cleared in the editor. Save to confirm deletion.")};$("chatPart").onchange=refreshChatPart;$("chatSaveDifficulty").onclick=saveChatDifficulty;
@@ -2098,6 +2156,7 @@ $("onlineScheduleBtn").onclick=openOnlineSchedule;$("onlineScheduleWeeksBtn").on
 $("autoScheduleBtn").onclick=openAutoSchedule;$("autoScheduleClose").onclick=()=>$("autoScheduleModal").classList.add("hidden");$("autoScheduleVerified").onchange=()=>$("autoScheduleRun").disabled=!$("autoScheduleVerified").checked;$("autoScheduleRun").onclick=executeAutoSchedule;
 $("rotationBtn").onclick=openRotation;$("rotationCloseBtn").onclick=()=>$("rotationModal").classList.add("hidden");$("rotationRefreshBtn").onclick=recalculateRotation;$("rotationAllowRecent").onchange=recalculateRotation;$("rotationConfirmedTypes").onchange=()=>$("rotationApplyBtn").disabled=!rotationPlan?.suggestions.length||!$("rotationConfirmedTypes").checked;$("rotationPublisher").onchange=refreshRotationOptions;$("rotationApplyBtn").onclick=applyRotation;
 saveBtn.onclick=()=>{collectFormToWeek();alert("Saved on this device.")};pdfBtn.onclick=()=>{collectFormToWeek();downloadPdfForWeek(currentWeek())};previewBtn.onclick=previewPdf;previewDownloadBtn.onclick=downloadPreviewPdf;closePreviewBtn.onclick=closePreview;printBtn.onclick=printCurrent;finalizeBtn.onclick=finalizeWeek;clearBtn.onclick=clearCurrentAssignments;
+$("weekAssignmentFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)importAssignmentUpdate(f)};
 createWeekBtn.onclick=createWeek;fetchJwBtn.onclick=()=>importJw("new");refreshJwBtn.onclick=()=>importJw("current");weekPdfInput.onchange=e=>{const f=e.target.files[0];if(f)importPdf(f,"new");e.target.value=""};currentPdfInput.onchange=e=>{const f=e.target.files[0];if(f)importPdf(f,"current");e.target.value=""};
 closeImportBtn.onclick=()=>importModal.classList.add("hidden");cancelImportBtn.onclick=()=>importModal.classList.add("hidden");confirmImportBtn.onclick=createWeekFromPendingImport;applyImportCurrentBtn.onclick=applyPendingToCurrent;
 weekSearch.oninput=renderWeeks;weekFilter.onchange=renderWeeks;weekSort.onchange=renderWeeks;newWeekStart.onchange=()=>{newWeekEnd.value=plusDays(newWeekStart.value,6);newWeekLabel.value=weekLabelFromDates(newWeekStart.value,newWeekEnd.value)};
