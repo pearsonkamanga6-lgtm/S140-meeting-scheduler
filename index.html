@@ -178,7 +178,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
    <div class="section-actions"><h2 class="section-title" style="flex:1;margin:0">◆ UMOYO WATHU WACIKHRISTU</h2><button class="small" id="addLivingBtn">+ Add Living Part</button></div>
    <div class="part"><div class="grid2"><div><label>Nyimbo</label><input id="livingSong"></div><div><label>Optional note</label><input id="livingNote"></div></div></div>
    <div id="livingParts"></div>
-   <div class="part" id="cbsBlock">
+   <div class="part" id="cbsBlock"><div class="toolbar"><button type="button" id="replaceCbsWithCo">Mlungu Wapadela — Replace with Nkhani Ya utumiki (30 min)</button></div>
     <div class="parthead"><h3><span id="cbsNumber"></span>. Phunzilo la Baibo la Mpingo</h3><span class="badge">30 min.</span></div>
     <div class="field"><label>Reference / Buku ndi mutu</label><input id="cbsReference" placeholder="e.g. wcg mutu 8"></div>
     <div class="grid2">
@@ -2152,6 +2152,7 @@ document.addEventListener("change",e=>{
  }
 });
 auxEnabled.onchange=()=>{currentWeek().auxEnabled=!currentWeek().specialWeek&&auxEnabled.checked;saveState();renderSchedule()};
+$("replaceCbsWithCo").onclick=()=>{$("specialWeek").checked=true;$("specialWeek").onchange()};
 $("specialWeek").onchange=()=>{const w=currentWeek(),on=$("specialWeek").checked;if(w.archived||state.history.some(h=>h.weekId===w.id)){ $("specialWeek").checked=!!w.specialWeek;return alert("This week is archived or finalized. Change a draft instead.");}collectFormToWeek();if(!saveCheckpoint()){ $("specialWeek").checked=!!w.specialWeek;return;}setSpecialWeek(w,on);saveState();renderSchedule()};
 addMinistryBtn.onclick=()=>{currentWeek().ministry.push({id:uid("m"),title:"[Title]",time:"5 min.",type:"demonstration",main:{student:"",assistant:"",filter:"all"},aux:{student:"",assistant:"",filter:"all"}});saveState();renderSchedule()};
 addLivingBtn.onclick=()=>{currentWeek().living.push({id:uid("l"),title:"[Title]",time:"10 min.",person:""});saveState();renderSchedule()};
@@ -2194,7 +2195,7 @@ if("serviceWorker" in navigator &&
    location.protocol.startsWith("http") &&
    location.hostname!=="127.0.0.1" &&
    location.hostname!=="localhost"){
-  navigator.serviceWorker.register("./service-worker.js").catch(()=>{})
+  navigator.serviceWorker.register("./service-worker.js").then(reg=>reg.update()).catch(()=>{})
 }
 if(location.protocol==="file:")standaloneBanner.classList.remove("hidden");renderEverything();saveState();checkImporterServer();
 </script>
