@@ -473,7 +473,7 @@ function rotationCompare(a,b,w,role){
 }
 function eligiblePublishers(role,filter="all",selected="",historyRole=null,partner=null){
  const w=currentWeek(),hr=historyRole||role;
- let arr=state.publishers.filter(p=>isEligible(p,role,w)).filter(p=>partner?canPair(p,partner):(filter==="all"||p.gender===filter));
+ let arr=state.publishers.filter(p=>isEligible(p,role,w)).filter(p=>(!partner||canPair(p,partner))&&(filter==="all"||p.gender===filter));
  arr.sort((a,b)=>rotationCompare(a,b,w,hr));
  const retained=selected&&!arr.some(p=>p.id===selected)?`<option value="${esc(selected)}" selected>⚠ ${esc(pubName(selected)||"Unknown publisher")} — review eligibility</option>`:"";
  return '<option value="">— Select —</option>'+retained+arr.map(p=>{
@@ -537,7 +537,7 @@ function renderSchedule(){
 }
 function studentGender(id){return pubById(id)?.gender||""}
 function ministryHallHTML(p,h,label){
- const talk=p.type==="talk"||p.type==="discussion",studentId=p[h].student,studentGen=studentGender(studentId),baseFilter=talk?"brother":(p[h].filter||"all"),assistantFilter=studentGen||baseFilter;
+ const talk=p.type==="talk"||p.type==="discussion",studentId=p[h].student,studentGen=studentGender(studentId),baseFilter=talk?"brother":(p[h].filter||"all"),assistantFilter=baseFilter;
  return`<div class="hall"><h4>${label}</h4>${talk?'<span class="badge">Talk — brothers only</span>':`<div class="filters"><button class="filter ${baseFilter==="all"?"active":""}" data-hall="${h}" data-filter="all">All</button><button class="filter ${baseFilter==="brother"?"active":""}" data-hall="${h}" data-filter="brother">Brothers</button><button class="filter ${baseFilter==="sister"?"active":""}" data-hall="${h}" data-filter="sister">Sisters</button></div>`}
  <div class="${talk?"":"grid2"}"><div class="field"><label>${talk?"Wokamba / Speaker":"Wophunzira / Publisher"}</label><select class="ministry-select" data-hall="${h}" data-kind="student">${eligiblePublishers(p.type==="discussion"?"ministryDiscussion":talk?"ministryTalk":"ministryStudent",baseFilter,studentId)}</select></div>
  ${talk?"":`<div class="field"><label>Wothandiza / Householder ${studentGen?"(brother or sister)":""}</label><select class="ministry-select" data-hall="${h}" data-kind="assistant">${eligiblePublishers("ministryAssistant",assistantFilter,p[h].assistant,null,pubById(studentId))}</select></div>`}</div></div>`
