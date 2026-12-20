@@ -409,7 +409,7 @@ function pubById(id){return state.publishers.find(p=>p.id===id)}
 function dateOverlap(a1,a2,b1,b2){if(!a1||!a2||!b1||!b2)return false;return a1<=b2&&b1<=a2}
 function availabilityFor(pub,week){return(pub?.availability||[]).filter(a=>dateOverlap(a.start,a.end,week.startDate,week.endDate))}
 function isAvailable(pub,week){return availabilityFor(pub,week).length===0}
-function canPair(a,b){return !!(a&&b&&a.id!==b.id&&(a.gender===b.gender||(a.familyIds?.includes(b.id)&&b.familyIds?.includes(a.id))))}
+function canPair(a,b){return !!(a&&b&&a.id!==b.id)}
 function isEligible(pub,role,week){return !!(pub&&pub.active&&isAvailable(pub,week)&&(!BROTHER_ONLY.has(role)||pub.gender==="brother")&&pub.eligible?.[role])}
 function historyBefore(pubId,week,role=null){
  const cutoff=week.startDate||"9999-12-31";
@@ -540,7 +540,7 @@ function ministryHallHTML(p,h,label){
  const talk=p.type==="talk"||p.type==="discussion",studentId=p[h].student,studentGen=studentGender(studentId),baseFilter=talk?"brother":(p[h].filter||"all"),assistantFilter=studentGen||baseFilter;
  return`<div class="hall"><h4>${label}</h4>${talk?'<span class="badge">Talk — brothers only</span>':`<div class="filters"><button class="filter ${baseFilter==="all"?"active":""}" data-hall="${h}" data-filter="all">All</button><button class="filter ${baseFilter==="brother"?"active":""}" data-hall="${h}" data-filter="brother">Brothers</button><button class="filter ${baseFilter==="sister"?"active":""}" data-hall="${h}" data-filter="sister">Sisters</button></div>`}
  <div class="${talk?"":"grid2"}"><div class="field"><label>${talk?"Wokamba / Speaker":"Wophunzira / Publisher"}</label><select class="ministry-select" data-hall="${h}" data-kind="student">${eligiblePublishers(p.type==="discussion"?"ministryDiscussion":talk?"ministryTalk":"ministryStudent",baseFilter,studentId)}</select></div>
- ${talk?"":`<div class="field"><label>Wothandiza / Householder ${studentGen?"(same gender or confirmed family)":""}</label><select class="ministry-select" data-hall="${h}" data-kind="assistant">${eligiblePublishers("ministryAssistant",assistantFilter,p[h].assistant,null,pubById(studentId))}</select></div>`}</div></div>`
+ ${talk?"":`<div class="field"><label>Wothandiza / Householder ${studentGen?"(brother or sister)":""}</label><select class="ministry-select" data-hall="${h}" data-kind="assistant">${eligiblePublishers("ministryAssistant",assistantFilter,p[h].assistant,null,pubById(studentId))}</select></div>`}</div></div>`
 }
 function renderMinistry(){
  const w=currentWeek();ministryParts.innerHTML=w.ministry.map((p,i)=>`<div class="part" data-id="${p.id}" data-i="${i}">
