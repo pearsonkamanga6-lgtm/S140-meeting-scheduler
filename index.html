@@ -178,7 +178,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
    <div class="section-actions"><h2 class="section-title" style="flex:1;margin:0">◆ UMOYO WATHU WACIKHRISTU</h2><button class="small" id="addLivingBtn">+ Add Living Part</button></div>
    <div class="part"><div class="grid2"><div><label>Nyimbo</label><input id="livingSong"></div><div><label>Optional note</label><input id="livingNote"></div></div></div>
    <div id="livingParts"></div>
-   <div class="part" id="cbsBlock"><div class="toolbar"><button type="button" id="replaceCbsWithCo">Mlungu Wapadela — Replace with Nkhani Ya utumiki (30 min)</button></div>
+   <div class="part" id="cbsBlock"><div class="toolbar"><button type="button" id="replaceCbsWithCo">Mlungu Wapadela — Replace with Nkhani ya utumiki ya wadera (30 min)</button></div>
     <div class="parthead"><h3><span id="cbsNumber"></span>. Phunzilo la Baibo la Mpingo</h3><span class="badge">30 min.</span></div>
     <div class="field"><label>Reference / Buku ndi mutu</label><input id="cbsReference" placeholder="e.g. wcg mutu 8"></div>
     <div class="grid2">
@@ -186,7 +186,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height
      <div class="field"><label>Wowerenga / Reader</label><select class="assignment-select" data-role="cbsReader" id="cbsReader"></select></div>
     </div>
    </div>
-   <div class="part hidden" id="coBlock"><div id="coComments"></div><div class="parthead"><h3>Nkhani Ya utumiki</h3><span class="badge">30 min.</span></div><div class="grid2"><div><label>Mutu wa nkhani / Talk title (optional)</label><input id="coTitle"></div><div><label>Woyang’anila Dela / Name (optional)</label><input id="coName"></div></div><div class="smalltext muted">The circuit overseer selects the closing song and may invite another brother to pray.</div></div><div class="part">
+   <div class="part hidden" id="coBlock"><div id="coComments"></div><div class="parthead"><h3>Nkhani ya utumiki ya wadera</h3><span class="badge">30 min.</span></div><div class="grid2"><div><label>Mutu wa nkhani / Talk title (optional)</label><input id="coTitle"></div><div><label>Woyang’anila Dela / Name (optional)</label><input id="coName"></div></div><div class="smalltext muted">The circuit overseer selects the closing song and may invite another brother to pray.</div></div><div class="part">
     <div class="grid3" id="closingGrid">
      <div id="concludingField"><label>Mau Othela</label><input id="concludingComments" value="3 min."><div class="smalltext muted">Cheyamani’s name appears automatically.</div></div>
      <div><label>Nyimbo Yothela</label><input id="closingSong"></div>
@@ -1529,7 +1529,7 @@ function buildPdfPage(w,draftStatus=""){
  w.ministry.forEach((p,i)=>ministryRow(4+i,p.title,p.time,p,w.auxEnabled));
  y+=5;section("UMOYO WATHU WACIKHRISTU",colors.red);text(`Nyimbo ${f.livingSong||"-"}`,M,y+12,10.5,true,colors.blue);y+=17;tableHeader(false);
  w.living.forEach((p,i)=>row(firstLivingNumber(w)+i,p.title,p.time,{split:false,main:pubName(p.person),color:colors.red}));
- if(w.specialWeek){row("","Mau Othela",f.concludingComments||"3 min.",{split:false,main:pubName(f.chairman),color:colors.red});row("","Nkhani Ya utumiki"+(w.coTitle?" - "+w.coTitle:""),"30 min.",{split:false,main:w.coName||"Woyang’anila Dela",color:colors.red});}else row(cbsNo(w),`Phunzilo la Baibo la Mpingo${f.cbsReference?" - "+f.cbsReference:""}`,"30 min.",{split:false,main:`Wotsogoza: ${pubName(f.cbsConductor)||"-"} / Wowerenga: ${pubName(f.cbsReader)||"-"}`,color:colors.red});
+ if(w.specialWeek){row("","Mau Othela",f.concludingComments||"3 min.",{split:false,main:pubName(f.chairman),color:colors.red});row("","Nkhani ya utumiki ya wadera"+(w.coTitle?" - "+w.coTitle:""),"30 min.",{split:false,main:w.coName||"Woyang’anila Dela",color:colors.red});}else row(cbsNo(w),`Phunzilo la Baibo la Mpingo${f.cbsReference?" - "+f.cbsReference:""}`,"30 min.",{split:false,main:`Wotsogoza: ${pubName(f.cbsConductor)||"-"} / Wowerenga: ${pubName(f.cbsReader)||"-"}`,color:colors.red});
  y+=5;line(M,y,R,y,"#829399",.9);
  const footerH=27,footerMid=M+CW*.50;
  if(w.specialWeek)cellText("Nyimbo yomaliza: yosankhidwa ndi Woyang’anila Dela",M,y,CW*.50-5,footerH,9.6,true,colors.text,"left",2);else cellText(`Mau Othela (${f.concludingComments||"3 min."}) - ${pubName(f.chairman)||"-"}`,M,y,CW*.50-5,footerH,9.6,true,colors.text,"left",2);
@@ -2036,7 +2036,7 @@ function exportOnlineSchedulePdf(weekId=null,preview=false){
 function batchReviewHtml(w){
  if(!w)return "";
  const f=w.fields;
- const lines=["Bible reading: "+w.bibleReading,"Opening song: "+f.openingSong,"1. "+f.p1title,"2. Spiritual Gems","3. Bible Reading: "+f.p3scripture,...w.ministry.map((p,i)=>(4+i)+". "+p.title+" ("+p.time+"; "+p.type+")"),"Living song: "+f.livingSong,...w.living.map((p,i)=>(firstLivingNumber(w)+i)+". "+p.title+" ("+p.time+")"),w.specialWeek?"Nkhani Ya utumiki (30 min)":"Congregation Bible Study: "+f.cbsReference,"Closing song: "+f.closingSong];
+ const lines=["Bible reading: "+w.bibleReading,"Opening song: "+f.openingSong,"1. "+f.p1title,"2. Spiritual Gems","3. Bible Reading: "+f.p3scripture,...w.ministry.map((p,i)=>(4+i)+". "+p.title+" ("+p.time+"; "+p.type+")"),"Living song: "+f.livingSong,...w.living.map((p,i)=>(firstLivingNumber(w)+i)+". "+p.title+" ("+p.time+")"),w.specialWeek?"Nkhani ya utumiki ya wadera (30 min)":"Congregation Bible Study: "+f.cbsReference,"Closing song: "+f.closingSong];
  return (w.source?.url?.startsWith(OFFICIAL_CATALOGUE)?`<a href="${esc(w.source.url)}" target="_blank" rel="noopener noreferrer">Open official programme</a>`:"")+lines.map(x=>"<div>"+esc(x)+"</div>").join("")+"<hr>"+assignmentRecords(w).map(x=>"<div>"+esc(currentAssignmentDescription(x))+" — "+esc(pubName(x.publisherId))+"</div>").join("")
 }
 function saveOnlineSchedule(){
